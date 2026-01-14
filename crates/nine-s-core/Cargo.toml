@@ -1,0 +1,18 @@
+[package]
+name = "nine-s-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[features]
+default = ["std-channel"]
+std-channel = []
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+once_cell = { workspace = true }
+globset = { workspace = true }
+parking_lot = { workspace = true }

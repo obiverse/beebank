@@ -1,0 +1,93 @@
+
+running 5 tests
+test path::tests::segment_boundaries ... ok
+test scroll::tests::builds_typed_scroll ... ok
+test path::tests::rejects_bad_paths ... ok
+test path::tests::validates_good_paths ... ok
+test watch::tests::parses_and_matches_patterns ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test ffi_kernel_mount_and_watch ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 3 tests
+test ffi_invalid_path_sets_error_code ... ok
+test ffi_anchor_and_restore ... ok
+test ffi_write_read_list_roundtrip ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 4 tests
+test kernel::tests::test_kernel_mount_resolve ... ok
+test mount::tests::unmount_removes_highest_priority ... ok
+test mount::tests::priority_beats_prefix_length ... ok
+test mount::tests::resolves_longest_prefix ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test kernel_routes_store_operations ... ok
+test kernel_watch_forwards_events ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 2 tests
+test kernel_routes_across_multiple_mounts ... ok
+test kernel_watch_matches_mount_prefix ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 16 tests
+test sealed::tests::rejects_invalid_prefix ... ok
+test patch::tests::replace_root ... ok
+test patch::tests::array_diff_inserts_and_removes ... ok
+test patch::tests::array_ops ... ok
+test patch::tests::add_remove_replace_object ... ok
+test patch::tests::diff_and_verify ... ok
+test patch::tests::move_copy_test ... ok
+test sealed::tests::seal_and_open_plain_scroll ... ok
+test sealed::tests::seal_and_open_encrypted_scroll ... ok
+test sealed::tests::opens_legacy_payload_without_envelope ... ok
+test store::tests::anchors_and_restore_rebuild_state ... ok
+test store::tests::watch_emits_on_write ... ok
+test store::tests::write_read_list_roundtrip ... ok
+test patch::tests::prop_diff_apply_roundtrip ... ok
+test sealed::tests::prop_seal_encrypted_roundtrip ... ok
+test store::tests::prop_anchor_restore ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

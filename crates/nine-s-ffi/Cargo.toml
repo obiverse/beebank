@@ -1,0 +1,33 @@
+[package]
+name = "nine-s-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[features]
+default = []
+wallet = ["nine-s-store/wallet"]
+
+[dependencies]
+nine-s-core = { workspace = true }
+nine-s-store = { workspace = true }
+nine-s-kernel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+parking_lot = { workspace = true }
+once_cell = { workspace = true }
+hex = "0.4"
+base64 = "0.22"
+
+# Android JNI (Android only)
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
+[dev-dependencies]
+cbindgen = "0.26"
+tempfile = { workspace = true }

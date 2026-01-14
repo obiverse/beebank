@@ -1,0 +1,24 @@
+[package]
+name = "nine-s-kernel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[features]
+default = ["std-channel"]
+std-channel = ["nine-s-core/std-channel"]
+
+[dependencies]
+nine-s-core = { workspace = true }
+nine-s-store = { workspace = true, optional = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+parking_lot = { workspace = true }
+globset = { workspace = true }
+
+[dev-dependencies]
+nine-s-store = { workspace = true, features = ["std-channel"] }
+once_cell = { workspace = true }
+tempfile = { workspace = true }

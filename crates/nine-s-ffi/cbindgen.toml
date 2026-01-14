@@ -1,0 +1,4 @@
+language = "C"
+pragma_once = true
+include_guard = "NINE_S_H"
+includes = ["stdint.h", "stddef.h"]

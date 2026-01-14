@@ -1,0 +1,24 @@
+[package]
+name = "nine-s-shell"
+description = "Declarative shell over 9S - the sole interface clients need"
+edition.workspace = true
+license.workspace = true
+version.workspace = true
+authors.workspace = true
+
+[features]
+default = ["std-channel"]
+std-channel = ["nine-s-core/std-channel", "nine-s-store/std-channel"]
+wallet = ["nine-s-store/wallet"]
+
+[dependencies]
+nine-s-core.workspace = true
+nine-s-store.workspace = true
+nine-s-kernel.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+serde_json.workspace = true
+once_cell.workspace = true

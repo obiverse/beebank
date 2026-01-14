@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        uses: actions-rs/toolchain@v1
+        with:
+          profile: minimal
+          toolchain: stable
+          override: true
+      - name: Cargo fmt
+        run: cargo fmt --all -- --check
+      - name: Generate FFI header
+        run: |
+          cargo install cbindgen --version 0.26.0
+          (cd crates/nine-s-ffi && sh scripts/gen_header.sh)
+          git diff --exit-code crates/nine-s-ffi/include/nine_s.h
+      - name: Cargo clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Cargo test
+        run: cargo test --all --all-features
