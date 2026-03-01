@@ -37,7 +37,6 @@
 //! Like OCaml functors: `module PersistentKeychain = GenericKeychain(FileStorage)`
 
 use nine_s_core::errors::{NineSError, NineSResult};
-use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 

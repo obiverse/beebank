@@ -60,7 +60,7 @@ use nine_s_core::scroll::Scroll;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::crypto::{self, base64url_decode, base64url_encode, encrypt_with_nonce, DerivedKey};
+use crate::crypto::{self, base64url_encode, DerivedKey};
 
 /// Current seal format version (PNIP-0011).
 pub const SEAL_VERSION: u8 = 1;
@@ -363,6 +363,7 @@ impl Seal {
     ///
     /// Multiple dimensions are wrapped in AllOf (AND semantics).
     /// Single dimension is unwrapped for simpler serialization.
+    #[allow(dead_code)]
     fn to_policy(&self) -> Policy {
         let dims: Vec<Policy> = self
             .dimensions
@@ -499,6 +500,7 @@ impl Credentials {
 ///
 /// This maps the user-friendly SealDimension enum to the wire format
 /// with type URIs (e.g., "time@v1", "secret@v1") and JSON params.
+#[allow(dead_code)]
 fn dimension_to_spec(dim: &SealDimension) -> DimSpec {
     match dim {
         SealDimension::Time { expires_at } => DimSpec {
@@ -561,6 +563,7 @@ fn dimension_to_spec(dim: &SealDimension) -> DimSpec {
 /// Note: cek_access is excluded because the wrapped_cek inside it needs to use
 /// the challenge as AAD. Including cek_access would create a circular dependency.
 #[derive(Debug, Clone, Serialize)]
+#[allow(dead_code)]
 struct ChallengeHeader<'a> {
     version: u8,
     inner: &'a InnerMeta,
@@ -1214,6 +1217,7 @@ fn compute_verifier(password: &[u8], kdf: &KdfParams) -> NineSResult<Vec<u8>> {
 }
 
 #[cfg(not(feature = "wallet"))]
+#[allow(dead_code)]
 fn compute_verifier(_password: &[u8], _kdf: &KdfParams) -> NineSResult<Vec<u8>> {
     Err(NineSError::Other("wallet feature required".into()))
 }
@@ -1240,6 +1244,7 @@ fn derive_key_from_kdf(password: &[u8], kdf: &KdfParams) -> NineSResult<DerivedK
 }
 
 #[cfg(not(feature = "wallet"))]
+#[allow(dead_code)]
 fn derive_key_from_kdf(_password: &[u8], _kdf: &KdfParams) -> NineSResult<DerivedKey> {
     Err(NineSError::Other("wallet feature required".into()))
 }

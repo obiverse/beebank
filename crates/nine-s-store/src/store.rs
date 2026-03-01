@@ -166,7 +166,7 @@ impl Store {
         self.inner.backend.read_scroll(path)
     }
 
-    fn decode_entry(&self, path: &str, entry: StoredScroll) -> NineSResult<Scroll> {
+    fn decode_entry(&self, _path: &str, entry: StoredScroll) -> NineSResult<Scroll> {
         match entry {
             StoredScroll::Plain { scroll } => Ok(scroll),
             StoredScroll::Encrypted { nonce, ciphertext } => {
