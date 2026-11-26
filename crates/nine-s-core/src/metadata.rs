@@ -136,7 +136,9 @@ impl Metadata {
 
     /// Adds a single parent to the provenance chain.
     pub fn with_parent(mut self, parent: impl Into<String>) -> Self {
-        self.parents.get_or_insert_with(Vec::new).push(parent.into());
+        self.parents
+            .get_or_insert_with(Vec::new)
+            .push(parent.into());
         self
     }
 }

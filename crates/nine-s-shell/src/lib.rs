@@ -35,6 +35,6 @@ pub use shell::Shell;
 
 /// Re-export core types that clients need.
 pub mod prelude {
-    pub use nine_s_core::prelude::*;
     pub use crate::Shell;
+    pub use nine_s_core::prelude::*;
 }

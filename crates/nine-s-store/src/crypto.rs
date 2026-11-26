@@ -43,7 +43,11 @@ pub fn generate_argon2_salt() -> [u8; 16] {
 /// * `salt` - Per-app random salt (use `generate_salt()` on first use, then persist)
 /// * `info` - Context info (typically app name)
 #[cfg(feature = "wallet")]
-pub fn derive_key_with_salt(master_key: &[u8], salt: &[u8], info: &[u8]) -> NineSResult<DerivedKey> {
+pub fn derive_key_with_salt(
+    master_key: &[u8],
+    salt: &[u8],
+    info: &[u8],
+) -> NineSResult<DerivedKey> {
     use hkdf::Hkdf;
     use sha2::Sha256;
 
@@ -55,7 +59,11 @@ pub fn derive_key_with_salt(master_key: &[u8], salt: &[u8], info: &[u8]) -> Nine
 }
 
 #[cfg(not(feature = "wallet"))]
-pub fn derive_key_with_salt(_master_key: &[u8], _salt: &[u8], _info: &[u8]) -> NineSResult<DerivedKey> {
+pub fn derive_key_with_salt(
+    _master_key: &[u8],
+    _salt: &[u8],
+    _info: &[u8],
+) -> NineSResult<DerivedKey> {
     Err(NineSError::Other(
         "wallet feature disabled; key derivation unavailable".into(),
     ))
@@ -80,7 +88,11 @@ pub fn derive_key(_master_key: &[u8], _info: &[u8]) -> NineSResult<DerivedKey> {
 ///
 /// AAD binds ciphertext to the path, preventing path substitution attacks.
 #[cfg(feature = "wallet")]
-pub fn encrypt_with_aad(key: &DerivedKey, plaintext: &[u8], aad: &[u8]) -> NineSResult<([u8; 12], Vec<u8>)> {
+pub fn encrypt_with_aad(
+    key: &DerivedKey,
+    plaintext: &[u8],
+    aad: &[u8],
+) -> NineSResult<([u8; 12], Vec<u8>)> {
     use aes_gcm::aead::{Aead, KeyInit, Payload};
     use aes_gcm::{Aes256Gcm, Nonce};
     use rand::RngCore;
@@ -90,7 +102,10 @@ pub fn encrypt_with_aad(key: &DerivedKey, plaintext: &[u8], aad: &[u8]) -> NineS
     let mut nonce_bytes = [0u8; 12];
     rand::thread_rng().fill_bytes(&mut nonce_bytes);
     let nonce = Nonce::from_slice(&nonce_bytes);
-    let payload = Payload { msg: plaintext, aad };
+    let payload = Payload {
+        msg: plaintext,
+        aad,
+    };
     let ciphertext = cipher
         .encrypt(nonce, payload)
         .map_err(|_| NineSError::Other("encryption failed".into()))?;
@@ -98,7 +113,11 @@ pub fn encrypt_with_aad(key: &DerivedKey, plaintext: &[u8], aad: &[u8]) -> NineS
 }
 
 #[cfg(not(feature = "wallet"))]
-pub fn encrypt_with_aad(_key: &DerivedKey, _plaintext: &[u8], _aad: &[u8]) -> NineSResult<([u8; 12], Vec<u8>)> {
+pub fn encrypt_with_aad(
+    _key: &DerivedKey,
+    _plaintext: &[u8],
+    _aad: &[u8],
+) -> NineSResult<([u8; 12], Vec<u8>)> {
     Err(NineSError::Other(
         "wallet feature disabled; encryption unavailable".into(),
     ))
@@ -108,21 +127,34 @@ pub fn encrypt_with_aad(_key: &DerivedKey, _plaintext: &[u8], _aad: &[u8]) -> Ni
 ///
 /// Use this when you need to pre-generate the nonce (e.g., for challenge computation).
 #[cfg(feature = "wallet")]
-pub fn encrypt_with_nonce(key: &DerivedKey, nonce: &[u8; 12], plaintext: &[u8], aad: &[u8]) -> NineSResult<Vec<u8>> {
+pub fn encrypt_with_nonce(
+    key: &DerivedKey,
+    nonce: &[u8; 12],
+    plaintext: &[u8],
+    aad: &[u8],
+) -> NineSResult<Vec<u8>> {
     use aes_gcm::aead::{Aead, KeyInit, Payload};
     use aes_gcm::{Aes256Gcm, Nonce};
 
     let cipher = Aes256Gcm::new_from_slice(&key.0)
         .map_err(|_| NineSError::Other("invalid aes key length".into()))?;
     let nonce = Nonce::from_slice(nonce);
-    let payload = Payload { msg: plaintext, aad };
+    let payload = Payload {
+        msg: plaintext,
+        aad,
+    };
     cipher
         .encrypt(nonce, payload)
         .map_err(|_| NineSError::Other("encryption failed".into()))
 }
 
 #[cfg(not(feature = "wallet"))]
-pub fn encrypt_with_nonce(_key: &DerivedKey, _nonce: &[u8; 12], _plaintext: &[u8], _aad: &[u8]) -> NineSResult<Vec<u8>> {
+pub fn encrypt_with_nonce(
+    _key: &DerivedKey,
+    _nonce: &[u8; 12],
+    _plaintext: &[u8],
+    _aad: &[u8],
+) -> NineSResult<Vec<u8>> {
     Err(NineSError::Other(
         "wallet feature disabled; encryption unavailable".into(),
     ))
@@ -130,21 +162,34 @@ pub fn encrypt_with_nonce(_key: &DerivedKey, _nonce: &[u8; 12], _plaintext: &[u8
 
 /// Decrypts ciphertext with AES-256-GCM using path as AAD.
 #[cfg(feature = "wallet")]
-pub fn decrypt_with_aad(key: &DerivedKey, nonce: &[u8; 12], ciphertext: &[u8], aad: &[u8]) -> NineSResult<Vec<u8>> {
+pub fn decrypt_with_aad(
+    key: &DerivedKey,
+    nonce: &[u8; 12],
+    ciphertext: &[u8],
+    aad: &[u8],
+) -> NineSResult<Vec<u8>> {
     use aes_gcm::aead::{Aead, KeyInit, Payload};
     use aes_gcm::{Aes256Gcm, Nonce};
 
     let cipher = Aes256Gcm::new_from_slice(&key.0)
         .map_err(|_| NineSError::Other("invalid aes key length".into()))?;
     let nonce = Nonce::from_slice(nonce);
-    let payload = Payload { msg: ciphertext, aad };
+    let payload = Payload {
+        msg: ciphertext,
+        aad,
+    };
     cipher
         .decrypt(nonce, payload)
         .map_err(|_| NineSError::Other("decryption failed (wrong key or tampered data)".into()))
 }
 
 #[cfg(not(feature = "wallet"))]
-pub fn decrypt_with_aad(_key: &DerivedKey, _nonce: &[u8; 12], _ciphertext: &[u8], _aad: &[u8]) -> NineSResult<Vec<u8>> {
+pub fn decrypt_with_aad(
+    _key: &DerivedKey,
+    _nonce: &[u8; 12],
+    _ciphertext: &[u8],
+    _aad: &[u8],
+) -> NineSResult<Vec<u8>> {
     Err(NineSError::Other(
         "wallet feature disabled; decryption unavailable".into(),
     ))
@@ -290,8 +335,7 @@ pub fn hmac_sha256(key: &[u8], message: &[u8]) -> [u8; 32] {
 
     type HmacSha256 = Hmac<Sha256>;
 
-    let mut mac = HmacSha256::new_from_slice(key)
-        .expect("HMAC can take key of any size");
+    let mut mac = HmacSha256::new_from_slice(key).expect("HMAC can take key of any size");
     mac.update(message);
     let result = mac.finalize();
     result.into_bytes().into()

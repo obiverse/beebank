@@ -255,9 +255,7 @@ impl Backend {
     fn scroll_path(&self, key: &str) -> NineSResult<PathBuf> {
         path::validate(key)?;
         if key == "/" {
-            return Ok(self
-                .data_dir
-                .join(format!("{ROOT_SCROLL}{SCROLL_SUFFIX}")));
+            return Ok(self.data_dir.join(format!("{ROOT_SCROLL}{SCROLL_SUFFIX}")));
         }
 
         let mut out = self.data_dir.clone();

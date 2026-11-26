@@ -38,10 +38,7 @@ impl SealedScroll {
     }
 
     /// Creates a sealed URI, encrypting when a key is provided.
-    pub fn seal_with_key(
-        scroll: &Scroll,
-        key: Option<&crypto::DerivedKey>,
-    ) -> NineSResult<Self> {
+    pub fn seal_with_key(scroll: &Scroll, key: Option<&crypto::DerivedKey>) -> NineSResult<Self> {
         let payload = match key {
             Some(key) => {
                 #[cfg(feature = "wallet")]
@@ -210,9 +207,9 @@ mod tests {
     use proptest::prelude::*;
     #[cfg(feature = "wallet")]
     use proptest::prop_assert_eq;
+    use serde_json::json;
     #[cfg(feature = "wallet")]
     use serde_json::Value;
-    use serde_json::json;
 
     #[test]
     fn seal_and_open_plain_scroll() {
@@ -280,14 +277,13 @@ mod tests {
         leaf.prop_recursive(3, 32, 8, |inner| {
             prop_oneof![
                 prop::collection::vec(inner.clone(), 0..4).prop_map(Value::Array),
-                prop::collection::btree_map("[-_a-zA-Z0-9]{0,8}", inner, 0..4)
-                    .prop_map(|map| {
-                        let mut obj = serde_json::Map::new();
-                        for (k, v) in map {
-                            obj.insert(k, v);
-                        }
-                        Value::Object(obj)
-                    })
+                prop::collection::btree_map("[-_a-zA-Z0-9]{0,8}", inner, 0..4).prop_map(|map| {
+                    let mut obj = serde_json::Map::new();
+                    for (k, v) in map {
+                        obj.insert(k, v);
+                    }
+                    Value::Object(obj)
+                })
             ]
         })
     }

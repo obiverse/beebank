@@ -27,7 +27,9 @@ pub struct MountTable {
 
 impl MountTable {
     pub fn new() -> Self {
-        Self { entries: Vec::new() }
+        Self {
+            entries: Vec::new(),
+        }
     }
 
     pub fn mount(

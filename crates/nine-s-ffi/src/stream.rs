@@ -110,7 +110,9 @@ impl StreamRegistry {
 
         // Emit started event
         if let Some(sub) = self.streams.read().iter().find(|s| s.id == id) {
-            (sub.sink)(ScrollEvent::Started { pattern: pattern_str });
+            (sub.sink)(ScrollEvent::Started {
+                pattern: pattern_str,
+            });
         }
 
         StreamHandle { id, active }
@@ -124,7 +126,9 @@ impl StreamRegistry {
         let streams = self.streams.read();
         for sub in streams.iter() {
             if sub.active.load(Ordering::SeqCst) && sub.pattern.matches(&scroll.key) {
-                (sub.sink)(ScrollEvent::Changed { scroll: scroll.clone() });
+                (sub.sink)(ScrollEvent::Changed {
+                    scroll: scroll.clone(),
+                });
             }
         }
     }
@@ -133,13 +137,17 @@ impl StreamRegistry {
         let streams = self.streams.read();
         for sub in streams.iter() {
             if sub.active.load(Ordering::SeqCst) && sub.pattern.matches(path) {
-                (sub.sink)(ScrollEvent::Deleted { path: path.to_string() });
+                (sub.sink)(ScrollEvent::Deleted {
+                    path: path.to_string(),
+                });
             }
         }
     }
 
     fn cleanup_inactive(&self) {
-        self.streams.write().retain(|s| s.active.load(Ordering::SeqCst));
+        self.streams
+            .write()
+            .retain(|s| s.active.load(Ordering::SeqCst));
     }
 }
 
@@ -157,8 +165,7 @@ pub fn subscribe<F>(pattern: &str, callback: F) -> Result<StreamHandle, String>
 where
     F: Fn(ScrollEvent) + Send + Sync + 'static,
 {
-    let pattern = WatchPattern::parse(pattern)
-        .map_err(|e| e.to_string())?;
+    let pattern = WatchPattern::parse(pattern).map_err(|e| e.to_string())?;
     Ok(REGISTRY.subscribe(pattern, callback))
 }
 
@@ -230,7 +237,13 @@ impl<T: Clone + Send + 'static> ChannelSink<T> {
     /// Creates a new channel sink and receiver.
     pub fn new() -> (Self, std::sync::mpsc::Receiver<T>) {
         let (tx, rx) = std::sync::mpsc::channel();
-        (Self { tx, closed: AtomicBool::new(false) }, rx)
+        (
+            Self {
+                tx,
+                closed: AtomicBool::new(false),
+            },
+            rx,
+        )
     }
 }
 

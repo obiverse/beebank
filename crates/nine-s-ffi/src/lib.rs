@@ -290,21 +290,15 @@ pub extern "C" fn nine_s_store_write(
     clear_last_error();
     let store = match handle_ref(handle) {
         Ok(store) => store,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     let path = match read_cstr(path, "path") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     let json = match read_cstr(json, "json") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     let value: Value = match serde_json::from_str(&json) {
         Ok(value) => value,
@@ -319,22 +313,15 @@ pub extern "C" fn nine_s_store_write(
 
 /// Reads a scroll by path and returns its JSON payload (caller frees).
 #[no_mangle]
-pub extern "C" fn nine_s_store_read(
-    handle: *mut StoreHandle,
-    path: *const c_char,
-) -> *mut c_char {
+pub extern "C" fn nine_s_store_read(handle: *mut StoreHandle, path: *const c_char) -> *mut c_char {
     clear_last_error();
     let store = match handle_ref(handle) {
         Ok(store) => store,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     let path = match read_cstr(path, "path") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
 
     match store.read(&path) {
@@ -353,15 +340,11 @@ pub extern "C" fn nine_s_store_list(
     clear_last_error();
     let store = match handle_ref(handle) {
         Ok(store) => store,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     let prefix = match read_cstr(prefix, "prefix") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
 
     match store.list(&prefix) {
@@ -379,9 +362,7 @@ pub extern "C" fn nine_s_store_anchor(handle: *mut StoreHandle) -> *mut c_char {
     clear_last_error();
     let store = match handle_ref(handle) {
         Ok(store) => store,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     match store.anchor() {
         Ok(anchor) => to_cstring(anchor.id),
@@ -395,15 +376,11 @@ pub extern "C" fn nine_s_store_restore(handle: *mut StoreHandle, anchor_id: *con
     clear_last_error();
     let store = match handle_ref(handle) {
         Ok(store) => store,
-        Err(message) => {
-            return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument),
     };
     let anchor_id = match read_cstr(anchor_id, "anchor_id") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument),
     };
     match store.restore(&anchor_id) {
         Ok(()) => 1,
@@ -444,15 +421,11 @@ pub extern "C" fn nine_s_kernel_mount_store(
     clear_last_error();
     let prefix = match read_cstr(prefix, "prefix") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument),
     };
     let store = match handle_ref(store_handle) {
         Ok(store) => store.clone(),
-        Err(message) => {
-            return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument),
     };
     let mut kernel = match kernel_write_lock(handle) {
         Ok(kernel) => kernel,
@@ -466,16 +439,11 @@ pub extern "C" fn nine_s_kernel_mount_store(
 
 /// Unmounts the namespace at a prefix. Returns 1 on success.
 #[no_mangle]
-pub extern "C" fn nine_s_kernel_unmount(
-    handle: *mut KernelHandle,
-    prefix: *const c_char,
-) -> i32 {
+pub extern "C" fn nine_s_kernel_unmount(handle: *mut KernelHandle, prefix: *const c_char) -> i32 {
     clear_last_error();
     let prefix = match read_cstr(prefix, "prefix") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_zero(message, NineSErrorCode::InvalidArgument),
     };
     let mut kernel = match kernel_write_lock(handle) {
         Ok(kernel) => kernel,
@@ -501,15 +469,11 @@ pub extern "C" fn nine_s_kernel_write(
     };
     let path = match read_cstr(path, "path") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     let json = match read_cstr(json, "json") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     let value: Value = match serde_json::from_str(&json) {
         Ok(value) => value,
@@ -535,9 +499,7 @@ pub extern "C" fn nine_s_kernel_read(
     };
     let path = match read_cstr(path, "path") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     match kernel.read(&path) {
         Ok(Some(scroll)) => json_to_cstring(&scroll),
@@ -559,9 +521,7 @@ pub extern "C" fn nine_s_kernel_list(
     };
     let prefix = match read_cstr(prefix, "prefix") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     match kernel.list(&prefix) {
         Ok(paths) => match serde_json::to_string(&paths) {
@@ -591,9 +551,7 @@ pub extern "C" fn nine_s_kernel_watch(
     };
     let pattern = match WatchPattern::parse(&pattern) {
         Ok(value) => value,
-        Err(err) => {
-            return set_last_error_and_null_watch(err.to_string(), code_from_error(&err))
-        }
+        Err(err) => return set_last_error_and_null_watch(err.to_string(), code_from_error(&err)),
     };
     match kernel.watch(&pattern) {
         Ok(receiver) => Box::into_raw(Box::new(WatchHandleInner {
@@ -699,15 +657,24 @@ pub extern "C" fn nine_s_seal(
 
     let scroll: nine_s_core::scroll::Scroll = match serde_json::from_str(&scroll_str) {
         Ok(v) => v,
-        Err(e) => return set_last_error_and_null(format!("invalid scroll: {e}"), NineSErrorCode::Serde),
+        Err(e) => {
+            return set_last_error_and_null(format!("invalid scroll: {e}"), NineSErrorCode::Serde)
+        }
     };
     let seal: nine_s_store::Seal = match serde_json::from_str(&seal_str) {
         Ok(v) => v,
-        Err(e) => return set_last_error_and_null(format!("invalid seal: {e}"), NineSErrorCode::Serde),
+        Err(e) => {
+            return set_last_error_and_null(format!("invalid seal: {e}"), NineSErrorCode::Serde)
+        }
     };
     let creds: CredentialsJson = match serde_json::from_str(&creds_str) {
         Ok(v) => v,
-        Err(e) => return set_last_error_and_null(format!("invalid credentials: {e}"), NineSErrorCode::Serde),
+        Err(e) => {
+            return set_last_error_and_null(
+                format!("invalid credentials: {e}"),
+                NineSErrorCode::Serde,
+            )
+        }
     };
 
     let credentials = nine_s_store::Credentials {
@@ -746,11 +713,21 @@ pub extern "C" fn nine_s_unseal(
 
     let sealed: nine_s_core::scroll::Scroll = match serde_json::from_str(&sealed_str) {
         Ok(v) => v,
-        Err(e) => return set_last_error_and_null(format!("invalid sealed scroll: {e}"), NineSErrorCode::Serde),
+        Err(e) => {
+            return set_last_error_and_null(
+                format!("invalid sealed scroll: {e}"),
+                NineSErrorCode::Serde,
+            )
+        }
     };
     let creds: CredentialsJson = match serde_json::from_str(&creds_str) {
         Ok(v) => v,
-        Err(e) => return set_last_error_and_null(format!("invalid credentials: {e}"), NineSErrorCode::Serde),
+        Err(e) => {
+            return set_last_error_and_null(
+                format!("invalid credentials: {e}"),
+                NineSErrorCode::Serde,
+            )
+        }
     };
 
     let credentials = nine_s_store::Credentials {
@@ -829,7 +806,9 @@ fn handle_ref<'a>(handle: *mut StoreHandle) -> Result<&'a Store, String> {
     Ok(&handle.store)
 }
 
-fn kernel_read_lock<'a>(handle: *mut KernelHandle) -> Result<std::sync::RwLockReadGuard<'a, Kernel>, String> {
+fn kernel_read_lock<'a>(
+    handle: *mut KernelHandle,
+) -> Result<std::sync::RwLockReadGuard<'a, Kernel>, String> {
     if handle.is_null() {
         return Err("null kernel handle".into());
     }
@@ -840,7 +819,9 @@ fn kernel_read_lock<'a>(handle: *mut KernelHandle) -> Result<std::sync::RwLockRe
         .map_err(|_| "kernel rwlock poisoned".to_string())
 }
 
-fn kernel_write_lock<'a>(handle: *mut KernelHandle) -> Result<std::sync::RwLockWriteGuard<'a, Kernel>, String> {
+fn kernel_write_lock<'a>(
+    handle: *mut KernelHandle,
+) -> Result<std::sync::RwLockWriteGuard<'a, Kernel>, String> {
     if handle.is_null() {
         return Err("null kernel handle".into());
     }
@@ -1077,15 +1058,11 @@ pub extern "C" fn nine_s_kernel_write_notify(
     };
     let path = match read_cstr(path, "path") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     let json = match read_cstr(json, "json") {
         Ok(value) => value,
-        Err(message) => {
-            return set_last_error_and_null(message, NineSErrorCode::InvalidArgument)
-        }
+        Err(message) => return set_last_error_and_null(message, NineSErrorCode::InvalidArgument),
     };
     let value: Value = match serde_json::from_str(&json) {
         Ok(value) => value,
@@ -1117,7 +1094,7 @@ pub extern "C" fn nine_s_clear_subscriptions() {
 #[cfg(feature = "wallet")]
 mod keychain_ffi {
     use super::*;
-    use nine_s_store::keychain::{Keychain, KeyPath};
+    use nine_s_store::keychain::{KeyPath, Keychain};
     use once_cell::sync::Lazy;
 
     // ==========================================================================
@@ -1203,7 +1180,12 @@ mod keychain_ffi {
 
         let keychain = match KEYCHAIN.lock() {
             Ok(k) => k,
-            Err(_) => return set_last_error_and_null("keychain lock poisoned".into(), NineSErrorCode::Unknown),
+            Err(_) => {
+                return set_last_error_and_null(
+                    "keychain lock poisoned".into(),
+                    NineSErrorCode::Unknown,
+                )
+            }
         };
 
         match keychain.generate_seed() {
@@ -1227,7 +1209,12 @@ mod keychain_ffi {
 
         let keychain = match KEYCHAIN.lock() {
             Ok(k) => k,
-            Err(_) => return set_last_error_and_null("keychain lock poisoned".into(), NineSErrorCode::Unknown),
+            Err(_) => {
+                return set_last_error_and_null(
+                    "keychain lock poisoned".into(),
+                    NineSErrorCode::Unknown,
+                )
+            }
         };
 
         match keychain.import_seed(&mnemonic) {
@@ -1271,7 +1258,12 @@ mod keychain_ffi {
 
         let keychain = match KEYCHAIN.lock() {
             Ok(k) => k,
-            Err(_) => return set_last_error_and_null("keychain lock poisoned".into(), NineSErrorCode::Unknown),
+            Err(_) => {
+                return set_last_error_and_null(
+                    "keychain lock poisoned".into(),
+                    NineSErrorCode::Unknown,
+                )
+            }
         };
 
         match keychain.export_mnemonic() {
@@ -1297,7 +1289,10 @@ mod keychain_ffi {
         };
 
         if plaintext.is_null() && plaintext_len > 0 {
-            return set_last_error_and_null("plaintext is null".into(), NineSErrorCode::InvalidArgument);
+            return set_last_error_and_null(
+                "plaintext is null".into(),
+                NineSErrorCode::InvalidArgument,
+            );
         }
 
         let plaintext = if plaintext_len == 0 {
@@ -1308,11 +1303,19 @@ mod keychain_ffi {
 
         let keychain = match KEYCHAIN.lock() {
             Ok(k) => k,
-            Err(_) => return set_last_error_and_null("keychain lock poisoned".into(), NineSErrorCode::Unknown),
+            Err(_) => {
+                return set_last_error_and_null(
+                    "keychain lock poisoned".into(),
+                    NineSErrorCode::Unknown,
+                )
+            }
         };
 
         match keychain.encrypt(&path, plaintext) {
-            Ok(ciphertext) => to_cstring(base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &ciphertext)),
+            Ok(ciphertext) => to_cstring(base64::Engine::encode(
+                &base64::engine::general_purpose::STANDARD,
+                &ciphertext,
+            )),
             Err(e) => set_last_error_and_null(e.to_string(), NineSErrorCode::Unknown),
         }
     }
@@ -1338,18 +1341,34 @@ mod keychain_ffi {
             Err(msg) => return set_last_error_and_null(msg, NineSErrorCode::InvalidArgument),
         };
 
-        let ciphertext = match base64::Engine::decode(&base64::engine::general_purpose::STANDARD, &ciphertext_b64) {
+        let ciphertext = match base64::Engine::decode(
+            &base64::engine::general_purpose::STANDARD,
+            &ciphertext_b64,
+        ) {
             Ok(v) => v,
-            Err(e) => return set_last_error_and_null(format!("invalid base64: {e}"), NineSErrorCode::InvalidArgument),
+            Err(e) => {
+                return set_last_error_and_null(
+                    format!("invalid base64: {e}"),
+                    NineSErrorCode::InvalidArgument,
+                )
+            }
         };
 
         let keychain = match KEYCHAIN.lock() {
             Ok(k) => k,
-            Err(_) => return set_last_error_and_null("keychain lock poisoned".into(), NineSErrorCode::Unknown),
+            Err(_) => {
+                return set_last_error_and_null(
+                    "keychain lock poisoned".into(),
+                    NineSErrorCode::Unknown,
+                )
+            }
         };
 
         match keychain.decrypt(&path, &ciphertext) {
-            Ok(plaintext) => to_cstring(base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &plaintext)),
+            Ok(plaintext) => to_cstring(base64::Engine::encode(
+                &base64::engine::general_purpose::STANDARD,
+                &plaintext,
+            )),
             Err(e) => set_last_error_and_null(e.to_string(), NineSErrorCode::Unknown),
         }
     }
@@ -1367,7 +1386,10 @@ mod keychain_ffi {
         clear_last_error();
 
         if message.is_null() && message_len > 0 {
-            return set_last_error_and_null("message is null".into(), NineSErrorCode::InvalidArgument);
+            return set_last_error_and_null(
+                "message is null".into(),
+                NineSErrorCode::InvalidArgument,
+            );
         }
 
         let message = if message_len == 0 {
@@ -1381,16 +1403,29 @@ mod keychain_ffi {
             1 => KeyPath::Vault,
             2 => KeyPath::Sync,
             3 => KeyPath::Signing,
-            _ => return set_last_error_and_null(format!("invalid key_path: {key_path}"), NineSErrorCode::InvalidArgument),
+            _ => {
+                return set_last_error_and_null(
+                    format!("invalid key_path: {key_path}"),
+                    NineSErrorCode::InvalidArgument,
+                )
+            }
         };
 
         let keychain = match KEYCHAIN.lock() {
             Ok(k) => k,
-            Err(_) => return set_last_error_and_null("keychain lock poisoned".into(), NineSErrorCode::Unknown),
+            Err(_) => {
+                return set_last_error_and_null(
+                    "keychain lock poisoned".into(),
+                    NineSErrorCode::Unknown,
+                )
+            }
         };
 
         match keychain.sign(message, path) {
-            Ok(sig) => to_cstring(base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &sig)),
+            Ok(sig) => to_cstring(base64::Engine::encode(
+                &base64::engine::general_purpose::STANDARD,
+                &sig,
+            )),
             Err(e) => set_last_error_and_null(e.to_string(), NineSErrorCode::Unknown),
         }
     }
@@ -1408,12 +1443,22 @@ mod keychain_ffi {
             1 => KeyPath::Vault,
             2 => KeyPath::Sync,
             3 => KeyPath::Signing,
-            _ => return set_last_error_and_null(format!("invalid key_path: {key_path}"), NineSErrorCode::InvalidArgument),
+            _ => {
+                return set_last_error_and_null(
+                    format!("invalid key_path: {key_path}"),
+                    NineSErrorCode::InvalidArgument,
+                )
+            }
         };
 
         let keychain = match KEYCHAIN.lock() {
             Ok(k) => k,
-            Err(_) => return set_last_error_and_null("keychain lock poisoned".into(), NineSErrorCode::Unknown),
+            Err(_) => {
+                return set_last_error_and_null(
+                    "keychain lock poisoned".into(),
+                    NineSErrorCode::Unknown,
+                )
+            }
         };
 
         match keychain.public_key(path) {
@@ -1429,15 +1474,13 @@ mod keychain_ffi {
         clear_last_error();
 
         match KEYCHAIN.lock() {
-            Ok(k) => {
-                match k.clear() {
-                    Ok(()) => 1,
-                    Err(e) => {
-                        set_last_error(e.to_string(), NineSErrorCode::Unknown);
-                        0
-                    }
+            Ok(k) => match k.clear() {
+                Ok(()) => 1,
+                Err(e) => {
+                    set_last_error(e.to_string(), NineSErrorCode::Unknown);
+                    0
                 }
-            }
+            },
             Err(_) => {
                 set_last_error("keychain lock poisoned".into(), NineSErrorCode::Unknown);
                 0
@@ -1491,18 +1534,25 @@ mod keychain_ffi {
             }
         };
 
-        let sig_bytes = match base64::Engine::decode(&base64::engine::general_purpose::STANDARD, &sig_b64) {
-            Ok(v) => v,
-            Err(e) => {
-                set_last_error(format!("invalid base64 signature: {e}"), NineSErrorCode::InvalidArgument);
-                return -1;
-            }
-        };
+        let sig_bytes =
+            match base64::Engine::decode(&base64::engine::general_purpose::STANDARD, &sig_b64) {
+                Ok(v) => v,
+                Err(e) => {
+                    set_last_error(
+                        format!("invalid base64 signature: {e}"),
+                        NineSErrorCode::InvalidArgument,
+                    );
+                    return -1;
+                }
+            };
 
         let pubkey_bytes = match hex::decode(&pubkey_hex) {
             Ok(v) => v,
             Err(e) => {
-                set_last_error(format!("invalid hex pubkey: {e}"), NineSErrorCode::InvalidArgument);
+                set_last_error(
+                    format!("invalid hex pubkey: {e}"),
+                    NineSErrorCode::InvalidArgument,
+                );
                 return -1;
             }
         };
@@ -1655,8 +1705,16 @@ pub unsafe extern "C" fn nine_s_hmac_sha256(
         return set_last_error_and_null("message is null".into(), NineSErrorCode::InvalidArgument);
     }
 
-    let key_bytes = if key_len == 0 { &[] } else { std::slice::from_raw_parts(key, key_len) };
-    let msg_bytes = if message_len == 0 { &[] } else { std::slice::from_raw_parts(message, message_len) };
+    let key_bytes = if key_len == 0 {
+        &[]
+    } else {
+        std::slice::from_raw_parts(key, key_len)
+    };
+    let msg_bytes = if message_len == 0 {
+        &[]
+    } else {
+        std::slice::from_raw_parts(message, message_len)
+    };
 
     #[cfg(feature = "wallet")]
     {
@@ -1717,11 +1775,19 @@ pub unsafe extern "C" fn nine_s_constant_time_eq(
 
     #[cfg(feature = "wallet")]
     {
-        if nine_s_store::crypto::constant_time_eq(a_bytes, b_bytes) { 1 } else { 0 }
+        if nine_s_store::crypto::constant_time_eq(a_bytes, b_bytes) {
+            1
+        } else {
+            0
+        }
     }
     #[cfg(not(feature = "wallet"))]
     {
         // Fallback to byte-by-byte comparison (not constant time)
-        if a_bytes == b_bytes { 1 } else { 0 }
+        if a_bytes == b_bytes {
+            1
+        } else {
+            0
+        }
     }
 }

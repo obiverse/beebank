@@ -242,11 +242,7 @@ impl Shell {
     /// let mut shell = Shell::open("myapp", &[])?;
     /// shell.mount("/wallet", Box::new(wallet_namespace))?;
     /// ```
-    pub fn mount(
-        &mut self,
-        prefix: &str,
-        namespace: Box<dyn Namespace>,
-    ) -> NineSResult<()> {
+    pub fn mount(&mut self, prefix: &str, namespace: Box<dyn Namespace>) -> NineSResult<()> {
         self.kernel.mount(prefix, namespace)
     }
 }

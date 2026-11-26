@@ -37,6 +37,7 @@
 //! Like OCaml functors: `module PersistentKeychain = GenericKeychain(FileStorage)`
 
 use nine_s_core::errors::{NineSError, NineSResult};
+use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -229,9 +230,8 @@ impl SecureStorage for AppleKeychainStorage {
         use core_foundation::dictionary::CFMutableDictionary;
         use core_foundation::string::CFString;
         use security_framework_sys::item::{
-            kSecClass, kSecClassGenericPassword,
-            kSecAttrService, kSecAttrAccount, kSecValueData,
-            kSecAttrSynchronizable,
+            kSecAttrAccount, kSecAttrService, kSecAttrSynchronizable, kSecClass,
+            kSecClassGenericPassword, kSecValueData,
         };
         use security_framework_sys::keychain_item::{SecItemAdd, SecItemDelete};
 
@@ -246,15 +246,9 @@ impl SecureStorage for AppleKeychainStorage {
                 &(kSecClassGenericPassword as *const _),
             );
             let service_cf = CFString::new(&self.service);
-            delete_sync.add(
-                &(kSecAttrService as *const _),
-                &service_cf.as_CFTypeRef(),
-            );
+            delete_sync.add(&(kSecAttrService as *const _), &service_cf.as_CFTypeRef());
             let account_cf = CFString::new(key);
-            delete_sync.add(
-                &(kSecAttrAccount as *const _),
-                &account_cf.as_CFTypeRef(),
-            );
+            delete_sync.add(&(kSecAttrAccount as *const _), &account_cf.as_CFTypeRef());
             delete_sync.add(
                 &(kSecAttrSynchronizable as *const _),
                 &CFBoolean::true_value().as_CFTypeRef(),
@@ -268,15 +262,9 @@ impl SecureStorage for AppleKeychainStorage {
                 &(kSecClassGenericPassword as *const _),
             );
             let service_cf2 = CFString::new(&self.service);
-            delete_nosync.add(
-                &(kSecAttrService as *const _),
-                &service_cf2.as_CFTypeRef(),
-            );
+            delete_nosync.add(&(kSecAttrService as *const _), &service_cf2.as_CFTypeRef());
             let account_cf2 = CFString::new(key);
-            delete_nosync.add(
-                &(kSecAttrAccount as *const _),
-                &account_cf2.as_CFTypeRef(),
-            );
+            delete_nosync.add(&(kSecAttrAccount as *const _), &account_cf2.as_CFTypeRef());
             delete_nosync.add(
                 &(kSecAttrSynchronizable as *const _),
                 &CFBoolean::false_value().as_CFTypeRef(),
@@ -290,15 +278,9 @@ impl SecureStorage for AppleKeychainStorage {
                 &(kSecClassGenericPassword as *const _),
             );
             let service_cf3 = CFString::new(&self.service);
-            delete_any.add(
-                &(kSecAttrService as *const _),
-                &service_cf3.as_CFTypeRef(),
-            );
+            delete_any.add(&(kSecAttrService as *const _), &service_cf3.as_CFTypeRef());
             let account_cf3 = CFString::new(key);
-            delete_any.add(
-                &(kSecAttrAccount as *const _),
-                &account_cf3.as_CFTypeRef(),
-            );
+            delete_any.add(&(kSecAttrAccount as *const _), &account_cf3.as_CFTypeRef());
             let _ = SecItemDelete(delete_any.as_concrete_TypeRef());
         }
 
@@ -313,29 +295,24 @@ impl SecureStorage for AppleKeychainStorage {
 
             // Service identifier
             let service_cf = CFString::new(&self.service);
-            add_dict.add(
-                &(kSecAttrService as *const _),
-                &service_cf.as_CFTypeRef(),
-            );
+            add_dict.add(&(kSecAttrService as *const _), &service_cf.as_CFTypeRef());
 
             // Account name (our key)
             let account_cf = CFString::new(key);
-            add_dict.add(
-                &(kSecAttrAccount as *const _),
-                &account_cf.as_CFTypeRef(),
-            );
+            add_dict.add(&(kSecAttrAccount as *const _), &account_cf.as_CFTypeRef());
 
             // The actual data
             let data_cf = CFData::from_buffer(data);
-            add_dict.add(
-                &(kSecValueData as *const _),
-                &data_cf.as_CFTypeRef(),
-            );
+            add_dict.add(&(kSecValueData as *const _), &data_cf.as_CFTypeRef());
 
             // iCloud Keychain sync: the magic for cross-device backup
             // When true, Apple automatically syncs this item via iCloud Keychain
             // to all devices signed into the same Apple ID.
-            let sync_cf = if sync { CFBoolean::true_value() } else { CFBoolean::false_value() };
+            let sync_cf = if sync {
+                CFBoolean::true_value()
+            } else {
+                CFBoolean::false_value()
+            };
             add_dict.add(
                 &(kSecAttrSynchronizable as *const _),
                 &sync_cf.as_CFTypeRef(),
@@ -355,9 +332,9 @@ impl SecureStorage for AppleKeychainStorage {
             // Add the item
             let status = SecItemAdd(add_dict.as_concrete_TypeRef(), std::ptr::null_mut());
             if status != 0 {
-                return Err(nine_s_core::errors::NineSError::Other(
-                    format!("keychain store failed: OSStatus {status}")
-                ));
+                return Err(nine_s_core::errors::NineSError::Other(format!(
+                    "keychain store failed: OSStatus {status}"
+                )));
             }
         }
 
@@ -368,17 +345,15 @@ impl SecureStorage for AppleKeychainStorage {
         // Use low-level API for consistency with store()
         // IMPORTANT: Items stored with kSecAttrSynchronizable = true won't be found
         // unless the query also specifies kSecAttrSynchronizable. We try both.
-        use core_foundation::base::{TCFType, CFTypeRef};
+        use core_foundation::base::{CFTypeRef, TCFType};
         use core_foundation::boolean::CFBoolean;
         use core_foundation::data::CFData;
         use core_foundation::dictionary::CFMutableDictionary;
         use core_foundation::number::CFNumber;
         use core_foundation::string::CFString;
         use security_framework_sys::item::{
-            kSecClass, kSecClassGenericPassword,
-            kSecAttrService, kSecAttrAccount,
-            kSecReturnData, kSecMatchLimit,
-            kSecAttrSynchronizable,
+            kSecAttrAccount, kSecAttrService, kSecAttrSynchronizable, kSecClass,
+            kSecClassGenericPassword, kSecMatchLimit, kSecReturnData,
         };
         use security_framework_sys::keychain_item::SecItemCopyMatching;
 
@@ -392,20 +367,18 @@ impl SecureStorage for AppleKeychainStorage {
                 );
 
                 let service_cf = CFString::new(&self.service);
-                query.add(
-                    &(kSecAttrService as *const _),
-                    &service_cf.as_CFTypeRef(),
-                );
+                query.add(&(kSecAttrService as *const _), &service_cf.as_CFTypeRef());
 
                 let account_cf = CFString::new(key);
-                query.add(
-                    &(kSecAttrAccount as *const _),
-                    &account_cf.as_CFTypeRef(),
-                );
+                query.add(&(kSecAttrAccount as *const _), &account_cf.as_CFTypeRef());
 
                 // Add kSecAttrSynchronizable if specified
                 if let Some(sync) = sync_value {
-                    let sync_cf = if sync { CFBoolean::true_value() } else { CFBoolean::false_value() };
+                    let sync_cf = if sync {
+                        CFBoolean::true_value()
+                    } else {
+                        CFBoolean::false_value()
+                    };
                     query.add(
                         &(kSecAttrSynchronizable as *const _),
                         &sync_cf.as_CFTypeRef(),
@@ -420,10 +393,7 @@ impl SecureStorage for AppleKeychainStorage {
 
                 // Only one result (kSecMatchLimitOne = CFNumber(1))
                 let one = CFNumber::from(1i32);
-                query.add(
-                    &(kSecMatchLimit as *const _),
-                    &one.as_CFTypeRef(),
-                );
+                query.add(&(kSecMatchLimit as *const _), &one.as_CFTypeRef());
 
                 let mut result: CFTypeRef = std::ptr::null();
                 let status = SecItemCopyMatching(query.as_concrete_TypeRef(), &mut result);
@@ -433,9 +403,9 @@ impl SecureStorage for AppleKeychainStorage {
                     return Ok(None);
                 }
                 if status != 0 {
-                    return Err(nine_s_core::errors::NineSError::Other(
-                        format!("keychain load failed: OSStatus {status}")
-                    ));
+                    return Err(nine_s_core::errors::NineSError::Other(format!(
+                        "keychain load failed: OSStatus {status}"
+                    )));
                 }
 
                 if result.is_null() {
@@ -468,9 +438,8 @@ impl SecureStorage for AppleKeychainStorage {
         use core_foundation::dictionary::CFMutableDictionary;
         use core_foundation::string::CFString;
         use security_framework_sys::item::{
-            kSecClass, kSecClassGenericPassword,
-            kSecAttrService, kSecAttrAccount,
-            kSecAttrSynchronizable,
+            kSecAttrAccount, kSecAttrService, kSecAttrSynchronizable, kSecClass,
+            kSecClassGenericPassword,
         };
         use security_framework_sys::keychain_item::SecItemDelete;
 
@@ -484,20 +453,18 @@ impl SecureStorage for AppleKeychainStorage {
                 );
 
                 let service_cf = CFString::new(&self.service);
-                query.add(
-                    &(kSecAttrService as *const _),
-                    &service_cf.as_CFTypeRef(),
-                );
+                query.add(&(kSecAttrService as *const _), &service_cf.as_CFTypeRef());
 
                 let account_cf = CFString::new(key);
-                query.add(
-                    &(kSecAttrAccount as *const _),
-                    &account_cf.as_CFTypeRef(),
-                );
+                query.add(&(kSecAttrAccount as *const _), &account_cf.as_CFTypeRef());
 
                 // Add sync attribute if specified
                 if let Some(sync_value) = sync {
-                    let sync_cf = if sync_value { CFBoolean::true_value() } else { CFBoolean::false_value() };
+                    let sync_cf = if sync_value {
+                        CFBoolean::true_value()
+                    } else {
+                        CFBoolean::false_value()
+                    };
                     query.add(
                         &(kSecAttrSynchronizable as *const _),
                         &sync_cf.as_CFTypeRef(),
@@ -527,9 +494,9 @@ impl SecureStorage for AppleKeychainStorage {
             // Find first actual error
             for status in [status1, status2, status3] {
                 if status != 0 && status != -25300 {
-                    return Err(nine_s_core::errors::NineSError::Other(
-                        format!("keychain delete failed: OSStatus {status}")
-                    ));
+                    return Err(nine_s_core::errors::NineSError::Other(format!(
+                        "keychain delete failed: OSStatus {status}"
+                    )));
                 }
             }
         }
@@ -608,17 +575,17 @@ impl AndroidKeystoreStorage {
 
     /// Gets a JNI environment for the current thread.
     fn get_env(&self) -> NineSResult<jni::AttachGuard<'_>> {
-        self.jvm.attach_current_thread().map_err(|e| {
-            nine_s_core::errors::NineSError::Other(format!("JNI attach failed: {e}"))
-        })
+        self.jvm
+            .attach_current_thread()
+            .map_err(|e| nine_s_core::errors::NineSError::Other(format!("JNI attach failed: {e}")))
     }
 }
 
 #[cfg(target_os = "android")]
 impl SecureStorage for AndroidKeystoreStorage {
     fn store(&self, key: &str, data: &[u8], sync: bool) -> NineSResult<()> {
-        use jni::objects::{JObject, JValue};
         use base64::Engine;
+        use jni::objects::{JObject, JValue};
 
         let mut env = self.get_env()?;
 
@@ -663,8 +630,8 @@ impl SecureStorage for AndroidKeystoreStorage {
     }
 
     fn load(&self, key: &str) -> NineSResult<Option<Vec<u8>>> {
-        use jni::objects::{JObject, JValue};
         use base64::Engine;
+        use jni::objects::{JObject, JValue};
 
         let mut env = self.get_env()?;
 
@@ -681,10 +648,7 @@ impl SecureStorage for AndroidKeystoreStorage {
             "com/obiverse/beebank/SecureStorage",
             "load",
             "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
-            &[
-                JValue::Object(&j_pref_name),
-                JValue::Object(&j_key),
-            ],
+            &[JValue::Object(&j_pref_name), JValue::Object(&j_key)],
         );
 
         match result {
@@ -698,9 +662,12 @@ impl SecureStorage for AndroidKeystoreStorage {
                 }
 
                 // Convert Java string to Rust string
-                let data_base64: String = env.get_string((&j_string).into())
+                let data_base64: String = env
+                    .get_string((&j_string).into())
                     .map_err(|e| {
-                        nine_s_core::errors::NineSError::Other(format!("JNI string get failed: {e}"))
+                        nine_s_core::errors::NineSError::Other(format!(
+                            "JNI string get failed: {e}"
+                        ))
                     })?
                     .into();
 
@@ -739,10 +706,7 @@ impl SecureStorage for AndroidKeystoreStorage {
             "com/obiverse/beebank/SecureStorage",
             "delete",
             "(Ljava/lang/String;Ljava/lang/String;)V",
-            &[
-                JValue::Object(&j_pref_name),
-                JValue::Object(&j_key),
-            ],
+            &[JValue::Object(&j_pref_name), JValue::Object(&j_key)],
         );
 
         match result {
@@ -969,14 +933,24 @@ pub struct VaultAuth<K: Keychain> {
 
 impl<K: Keychain> VaultAuth<K> {
     pub fn new(keychain: K, config: AuthConfig) -> Self {
-        Self { keychain, config, last_auth: Mutex::new(None) }
+        Self {
+            keychain,
+            config,
+            last_auth: Mutex::new(None),
+        }
     }
 
-    pub fn config(&self) -> &AuthConfig { &self.config }
+    pub fn config(&self) -> &AuthConfig {
+        &self.config
+    }
 
-    pub fn keychain(&self) -> &K { &self.keychain }
+    pub fn keychain(&self) -> &K {
+        &self.keychain
+    }
 
-    pub fn into_inner(self) -> K { self.keychain }
+    pub fn into_inner(self) -> K {
+        self.keychain
+    }
 
     pub fn generate_seed(&self, token: &AuthToken) -> NineSResult<SeedId> {
         self.authorize(self.config.seed_ops, token)?;
@@ -1002,12 +976,22 @@ impl<K: Keychain> VaultAuth<K> {
         self.keychain.encrypt(path, plaintext)
     }
 
-    pub fn decrypt(&self, token: &AuthToken, path: &str, ciphertext: &[u8]) -> NineSResult<Vec<u8>> {
+    pub fn decrypt(
+        &self,
+        token: &AuthToken,
+        path: &str,
+        ciphertext: &[u8],
+    ) -> NineSResult<Vec<u8>> {
         self.authorize(self.config.decrypt, token)?;
         self.keychain.decrypt(path, ciphertext)
     }
 
-    pub fn sign(&self, token: &AuthToken, message: &[u8], key_path: KeyPath) -> NineSResult<[u8; 64]> {
+    pub fn sign(
+        &self,
+        token: &AuthToken,
+        message: &[u8],
+        key_path: KeyPath,
+    ) -> NineSResult<[u8; 64]> {
         self.authorize(self.config.sign, token)?;
         self.keychain.sign(message, key_path)
     }
@@ -1020,7 +1004,11 @@ impl<K: Keychain> VaultAuth<K> {
         self.keychain.public_key(key_path)
     }
 
-    pub fn derive_protocol_seed(&self, token: &AuthToken, protocol: Protocol) -> NineSResult<[u8; 64]> {
+    pub fn derive_protocol_seed(
+        &self,
+        token: &AuthToken,
+        protocol: Protocol,
+    ) -> NineSResult<[u8; 64]> {
         self.authorize(self.config.derive_protocol_seed, token)?;
         self.keychain.derive_protocol_seed(protocol)
     }
@@ -1041,12 +1029,18 @@ impl<K: Keychain> VaultAuth<K> {
 
         let allowed = match requirement {
             AuthRequirement::None => true,
-            AuthRequirement::Pin => matches!(token, AuthToken::Pin(_))
-                || (within_grace && matches!(token, AuthToken::AlreadyUnlocked)),
-            AuthRequirement::Biometric => matches!(token, AuthToken::Biometric)
-                || (within_grace && matches!(token, AuthToken::AlreadyUnlocked)),
-            AuthRequirement::Any => matches!(token, AuthToken::Pin(_) | AuthToken::Biometric)
-                || (within_grace && matches!(token, AuthToken::AlreadyUnlocked)),
+            AuthRequirement::Pin => {
+                matches!(token, AuthToken::Pin(_))
+                    || (within_grace && matches!(token, AuthToken::AlreadyUnlocked))
+            }
+            AuthRequirement::Biometric => {
+                matches!(token, AuthToken::Biometric)
+                    || (within_grace && matches!(token, AuthToken::AlreadyUnlocked))
+            }
+            AuthRequirement::Any => {
+                matches!(token, AuthToken::Pin(_) | AuthToken::Biometric)
+                    || (within_grace && matches!(token, AuthToken::AlreadyUnlocked))
+            }
         };
 
         if !allowed {
@@ -1123,8 +1117,9 @@ impl Keychain for SoftwareKeychain {
     fn import_seed(&self, mnemonic: &str) -> NineSResult<SeedId> {
         use bip39::{Language, Mnemonic};
 
-        let mnemonic = Mnemonic::parse_in(Language::English, mnemonic)
-            .map_err(|e| nine_s_core::errors::NineSError::Other(format!("invalid mnemonic: {e}")))?;
+        let mnemonic = Mnemonic::parse_in(Language::English, mnemonic).map_err(|e| {
+            nine_s_core::errors::NineSError::Other(format!("invalid mnemonic: {e}"))
+        })?;
 
         let seed = mnemonic.to_seed("");
 
@@ -1157,7 +1152,8 @@ impl Keychain for SoftwareKeychain {
     fn encrypt(&self, path: &str, plaintext: &[u8]) -> NineSResult<Vec<u8>> {
         let seed = self.get_seed()?;
         let key = crate::crypto::derive_key(&seed, path.as_bytes())?;
-        let (nonce, ciphertext) = crate::crypto::encrypt_with_aad(&key, plaintext, path.as_bytes())?;
+        let (nonce, ciphertext) =
+            crate::crypto::encrypt_with_aad(&key, plaintext, path.as_bytes())?;
 
         // Prepend nonce to ciphertext
         let mut result = Vec::with_capacity(12 + ciphertext.len());
@@ -1333,7 +1329,8 @@ impl<S: SecureStorage> GenericKeychain<S> {
             .map_err(|_| nine_s_core::errors::NineSError::Other("invalid nonce".into()))?;
         let ciphertext = &encrypted[12..];
 
-        let plaintext = crate::crypto::decrypt_with_aad(&key, &nonce, ciphertext, b"keychain-seed")?;
+        let plaintext =
+            crate::crypto::decrypt_with_aad(&key, &nonce, ciphertext, b"keychain-seed")?;
 
         if plaintext.len() != 64 {
             return Err(nine_s_core::errors::NineSError::Other(
@@ -1356,8 +1353,7 @@ impl<S: SecureStorage> GenericKeychain<S> {
     /// Saves the seed to storage (encrypted).
     fn save_seed(&self, seed: &[u8; 64]) -> NineSResult<()> {
         let key = self.derive_encryption_key()?;
-        let (nonce, ciphertext) =
-            crate::crypto::encrypt_with_aad(&key, seed, b"keychain-seed")?;
+        let (nonce, ciphertext) = crate::crypto::encrypt_with_aad(&key, seed, b"keychain-seed")?;
 
         // Prepend nonce
         let mut encrypted = Vec::with_capacity(12 + ciphertext.len());
@@ -1407,7 +1403,8 @@ impl<S: SecureStorage> GenericKeychain<S> {
             .map_err(|_| nine_s_core::errors::NineSError::Other("invalid nonce".into()))?;
         let ciphertext = &encrypted[12..];
 
-        let plaintext = crate::crypto::decrypt_with_aad(&key, &nonce, ciphertext, b"keychain-mnemonic")?;
+        let plaintext =
+            crate::crypto::decrypt_with_aad(&key, &nonce, ciphertext, b"keychain-mnemonic")?;
 
         String::from_utf8(plaintext)
             .map_err(|_| nine_s_core::errors::NineSError::Other("invalid mnemonic encoding".into()))
@@ -1441,7 +1438,9 @@ impl<S: SecureStorage> GenericKeychain<S> {
     /// Ensures the seed is loaded from storage (if it exists).
     pub fn ensure_loaded(&self) -> NineSResult<()> {
         let needs_load = {
-            let guard = self.seed.read()
+            let guard = self
+                .seed
+                .read()
                 .map_err(|_| nine_s_core::errors::NineSError::Other("lock poisoned".into()))?;
             guard.is_none()
         };
@@ -1464,8 +1463,9 @@ impl<S: SecureStorage> Keychain for GenericKeychain<S> {
         rand::thread_rng().fill_bytes(&mut entropy);
 
         // Create BIP39 mnemonic from entropy
-        let mnemonic = Mnemonic::from_entropy_in(Language::English, &entropy)
-            .map_err(|e| nine_s_core::errors::NineSError::Other(format!("mnemonic generation failed: {e}")))?;
+        let mnemonic = Mnemonic::from_entropy_in(Language::English, &entropy).map_err(|e| {
+            nine_s_core::errors::NineSError::Other(format!("mnemonic generation failed: {e}"))
+        })?;
 
         // Derive 64-byte seed from mnemonic
         let seed = mnemonic.to_seed("");
@@ -1491,8 +1491,9 @@ impl<S: SecureStorage> Keychain for GenericKeychain<S> {
     fn import_seed(&self, mnemonic: &str) -> NineSResult<SeedId> {
         use bip39::{Language, Mnemonic};
 
-        let mnemonic = Mnemonic::parse_in(Language::English, mnemonic)
-            .map_err(|e| nine_s_core::errors::NineSError::Other(format!("invalid mnemonic: {e}")))?;
+        let mnemonic = Mnemonic::parse_in(Language::English, mnemonic).map_err(|e| {
+            nine_s_core::errors::NineSError::Other(format!("invalid mnemonic: {e}"))
+        })?;
 
         let seed = mnemonic.to_seed("");
 
@@ -1535,7 +1536,8 @@ impl<S: SecureStorage> Keychain for GenericKeychain<S> {
         self.ensure_loaded()?;
         let seed = self.get_seed()?;
         let key = crate::crypto::derive_key(&seed, path.as_bytes())?;
-        let (nonce, ciphertext) = crate::crypto::encrypt_with_aad(&key, plaintext, path.as_bytes())?;
+        let (nonce, ciphertext) =
+            crate::crypto::encrypt_with_aad(&key, plaintext, path.as_bytes())?;
 
         // Prepend nonce to ciphertext
         let mut result = Vec::with_capacity(12 + ciphertext.len());
@@ -1709,12 +1711,20 @@ pub fn migrate_to_apple_keychain() -> NineSResult<MigrationResult> {
     // Note: We preserve the same encrypted format - the salt is used for decryption
     if let Some(seed) = seed_data {
         // Seed syncs to iCloud for cross-device recovery
-        apple_storage.store(GenericKeychain::<AppleKeychainStorage>::SEED_KEY, &seed, true)?;
+        apple_storage.store(
+            GenericKeychain::<AppleKeychainStorage>::SEED_KEY,
+            &seed,
+            true,
+        )?;
     }
 
     if let Some(mnemonic) = mnemonic_data {
         // Mnemonic syncs to iCloud for cross-device recovery
-        apple_storage.store(GenericKeychain::<AppleKeychainStorage>::MNEMONIC_KEY, &mnemonic, true)?;
+        apple_storage.store(
+            GenericKeychain::<AppleKeychainStorage>::MNEMONIC_KEY,
+            &mnemonic,
+            true,
+        )?;
     }
 
     if let Some(salt) = salt_data {
@@ -1723,7 +1733,11 @@ pub fn migrate_to_apple_keychain() -> NineSResult<MigrationResult> {
         // The encryption key is derived from HKDF(DEVICE_IKM, salt, HKDF_INFO).
         // If the salt differs between devices, decryption fails.
         // For iCloud recovery to work, we sync the salt.
-        apple_storage.store(GenericKeychain::<AppleKeychainStorage>::SALT_KEY, &salt, true)?;
+        apple_storage.store(
+            GenericKeychain::<AppleKeychainStorage>::SALT_KEY,
+            &salt,
+            true,
+        )?;
     }
 
     // Clean up file storage after successful migration
@@ -1761,16 +1775,36 @@ mod tests {
     struct DummyKeychain;
 
     impl Keychain for DummyKeychain {
-        fn generate_seed(&self) -> NineSResult<SeedId> { Ok(SeedId([0u8; 32])) }
-        fn import_seed(&self, _mnemonic: &str) -> NineSResult<SeedId> { Ok(SeedId([1u8; 32])) }
-        fn has_seed(&self) -> NineSResult<bool> { Ok(true) }
-        fn export_mnemonic(&self) -> NineSResult<String> { Ok("mnemonic".to_string()) }
-        fn encrypt(&self, _path: &str, plaintext: &[u8]) -> NineSResult<Vec<u8>> { Ok(plaintext.to_vec()) }
-        fn decrypt(&self, _path: &str, ciphertext: &[u8]) -> NineSResult<Vec<u8>> { Ok(ciphertext.to_vec()) }
-        fn sign(&self, _message: &[u8], _key_path: KeyPath) -> NineSResult<[u8; 64]> { Ok([0u8; 64]) }
-        fn verify(&self, _message: &[u8], _signature: &[u8], _pubkey: &[u8]) -> NineSResult<bool> { Ok(true) }
-        fn public_key(&self, _key_path: KeyPath) -> NineSResult<[u8; 32]> { Ok([0u8; 32]) }
-        fn derive_protocol_seed(&self, _protocol: Protocol) -> NineSResult<[u8; 64]> { Ok([0u8; 64]) }
+        fn generate_seed(&self) -> NineSResult<SeedId> {
+            Ok(SeedId([0u8; 32]))
+        }
+        fn import_seed(&self, _mnemonic: &str) -> NineSResult<SeedId> {
+            Ok(SeedId([1u8; 32]))
+        }
+        fn has_seed(&self) -> NineSResult<bool> {
+            Ok(true)
+        }
+        fn export_mnemonic(&self) -> NineSResult<String> {
+            Ok("mnemonic".to_string())
+        }
+        fn encrypt(&self, _path: &str, plaintext: &[u8]) -> NineSResult<Vec<u8>> {
+            Ok(plaintext.to_vec())
+        }
+        fn decrypt(&self, _path: &str, ciphertext: &[u8]) -> NineSResult<Vec<u8>> {
+            Ok(ciphertext.to_vec())
+        }
+        fn sign(&self, _message: &[u8], _key_path: KeyPath) -> NineSResult<[u8; 64]> {
+            Ok([0u8; 64])
+        }
+        fn verify(&self, _message: &[u8], _signature: &[u8], _pubkey: &[u8]) -> NineSResult<bool> {
+            Ok(true)
+        }
+        fn public_key(&self, _key_path: KeyPath) -> NineSResult<[u8; 32]> {
+            Ok([0u8; 32])
+        }
+        fn derive_protocol_seed(&self, _protocol: Protocol) -> NineSResult<[u8; 64]> {
+            Ok([0u8; 64])
+        }
     }
 
     #[test]
@@ -1788,8 +1822,12 @@ mod tests {
         config.decrypt = AuthRequirement::Pin;
         config.grace_period = Duration::from_secs(60);
         let vault = VaultAuth::new(DummyKeychain, config);
-        assert!(vault.decrypt(&AuthToken::Pin("1234".into()), "/path", b"secret").is_ok());
-        assert!(vault.decrypt(&AuthToken::AlreadyUnlocked, "/path", b"secret").is_ok());
+        assert!(vault
+            .decrypt(&AuthToken::Pin("1234".into()), "/path", b"secret")
+            .is_ok());
+        assert!(vault
+            .decrypt(&AuthToken::AlreadyUnlocked, "/path", b"secret")
+            .is_ok());
     }
 
     #[cfg(feature = "wallet")]
@@ -1875,7 +1913,9 @@ mod tests {
         keychain.generate_seed().unwrap();
 
         let bitcoin = keychain.derive_protocol_seed(Protocol::Bitcoin).unwrap();
-        let testnet = keychain.derive_protocol_seed(Protocol::BitcoinTestnet).unwrap();
+        let testnet = keychain
+            .derive_protocol_seed(Protocol::BitcoinTestnet)
+            .unwrap();
         let lightning = keychain.derive_protocol_seed(Protocol::Lightning).unwrap();
         let nostr = keychain.derive_protocol_seed(Protocol::Nostr).unwrap();
         let liquid = keychain.derive_protocol_seed(Protocol::Liquid).unwrap();
@@ -1884,7 +1924,11 @@ mod tests {
         let seeds = [bitcoin, testnet, lightning, nostr, liquid];
         for i in 0..seeds.len() {
             for j in (i + 1)..seeds.len() {
-                assert_ne!(seeds[i], seeds[j], "Protocol seeds {} and {} should differ", i, j);
+                assert_ne!(
+                    seeds[i], seeds[j],
+                    "Protocol seeds {} and {} should differ",
+                    i, j
+                );
             }
         }
     }

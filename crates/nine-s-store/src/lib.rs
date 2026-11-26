@@ -23,18 +23,36 @@ pub mod sqlite;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod store;
 
-#[cfg(not(target_arch = "wasm32"))]
-pub use keychain::{AuthConfig, AuthRequirement, AuthToken, Keychain, KeyPath, Protocol, SecureStorage, SeedId, VaultAuth};
-#[cfg(all(feature = "wallet", not(target_arch = "wasm32")))]
-pub use keychain::{FileStorage, GenericKeychain, PersistentKeychain, SoftwareKeychain};
-#[cfg(all(feature = "wallet", not(target_arch = "wasm32"), any(target_os = "ios", target_os = "macos")))]
-pub use keychain::{AppleKeychain, AppleKeychainStorage, MigrationResult, migrate_to_apple_keychain};
+#[cfg(all(
+    feature = "wallet",
+    not(target_arch = "wasm32"),
+    any(target_os = "ios", target_os = "macos")
+))]
+pub use keychain::{
+    migrate_to_apple_keychain, AppleKeychain, AppleKeychainStorage, MigrationResult,
+};
 #[cfg(all(feature = "wallet", not(target_arch = "wasm32"), target_os = "android"))]
 pub use keychain::{AndroidKeychain, AndroidKeystoreStorage};
+#[cfg(not(target_arch = "wasm32"))]
+pub use keychain::{
+    AuthConfig, AuthRequirement, AuthToken, KeyPath, Keychain, Protocol, SecureStorage, SeedId,
+    VaultAuth,
+};
+#[cfg(all(feature = "wallet", not(target_arch = "wasm32")))]
+pub use keychain::{FileStorage, GenericKeychain, PersistentKeychain, SoftwareKeychain};
 pub use seal::{
-    Credentials, Seal, SealDimension, KdfParams,
+    CekAccess,
+    Credentials,
+    CryptoSuite,
+    DimSpec,
+    InnerMeta,
+    KdfParams,
     // PNIP-0011 types
-    Policy, DimSpec, CryptoSuite, WrapSuite, InnerMeta, CekAccess, SealedScrollData,
+    Policy,
+    Seal,
+    SealDimension,
+    SealedScrollData,
+    WrapSuite,
 };
 pub use sealed::SealedScroll;
 #[cfg(all(feature = "sqlite", not(target_arch = "wasm32")))]

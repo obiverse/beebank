@@ -105,10 +105,7 @@ fn diff_array(path: &str, old_arr: &[Value], new_arr: &[Value], ops: &mut Vec<Pa
     }
 
     let mut prefix = 0usize;
-    while prefix < old_arr.len()
-        && prefix < new_arr.len()
-        && old_arr[prefix] == new_arr[prefix]
-    {
+    while prefix < old_arr.len() && prefix < new_arr.len() && old_arr[prefix] == new_arr[prefix] {
         prefix += 1;
     }
 
@@ -273,7 +270,9 @@ fn get_value<'a>(target: &'a Value, path: &str) -> NineSResult<&'a Value> {
             }
             Value::Array(arr) => {
                 let idx = array_index(&token, arr.len(), false)?;
-                current = arr.get(idx).ok_or_else(|| NineSError::Other("path not found".into()))?;
+                current = arr
+                    .get(idx)
+                    .ok_or_else(|| NineSError::Other("path not found".into()))?;
             }
             _ => return Err(NineSError::Other("path not found".into())),
         }
@@ -315,10 +314,7 @@ fn parse_pointer(pointer: &str) -> NineSResult<Vec<String>> {
     if !pointer.starts_with('/') {
         return Err(NineSError::Other("pointer must start with '/'".into()));
     }
-    pointer[1..]
-        .split('/')
-        .map(unescape_token)
-        .collect()
+    pointer[1..].split('/').map(unescape_token).collect()
 }
 
 fn unescape_token(token: &str) -> NineSResult<String> {
@@ -381,8 +377,8 @@ fn array_index(token: &str, len: usize, allow_end: bool) -> NineSResult<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
     use proptest::prop_assert_eq;
+    use serde_json::json;
 
     #[test]
     fn replace_root() {
@@ -480,14 +476,13 @@ mod tests {
         leaf.prop_recursive(3, 64, 10, |inner| {
             prop_oneof![
                 prop::collection::vec(inner.clone(), 0..5).prop_map(Value::Array),
-                prop::collection::btree_map("[-_a-zA-Z0-9]{0,8}", inner, 0..5)
-                    .prop_map(|map| {
-                        let mut obj = serde_json::Map::new();
-                        for (k, v) in map {
-                            obj.insert(k, v);
-                        }
-                        Value::Object(obj)
-                    })
+                prop::collection::btree_map("[-_a-zA-Z0-9]{0,8}", inner, 0..5).prop_map(|map| {
+                    let mut obj = serde_json::Map::new();
+                    for (k, v) in map {
+                        obj.insert(k, v);
+                    }
+                    Value::Object(obj)
+                })
             ]
         })
     }

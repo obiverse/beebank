@@ -169,11 +169,9 @@ impl SqliteNamespace {
     fn init_schema(conn: &Connection) -> NineSResult<()> {
         // Check current schema version
         let version: Option<i32> = conn
-            .query_row(
-                "SELECT version FROM schema_version LIMIT 1",
-                [],
-                |row| row.get(0),
-            )
+            .query_row("SELECT version FROM schema_version LIMIT 1", [], |row| {
+                row.get(0)
+            })
             .optional()
             .unwrap_or(None);
 
@@ -288,9 +286,11 @@ impl SqliteNamespace {
 
         let conn = self.inner.conn.lock();
         let encrypted: Option<Vec<u8>> = conn
-            .query_row("SELECT data FROM blobs WHERE hash = ?1", params![hash], |row| {
-                row.get(0)
-            })
+            .query_row(
+                "SELECT data FROM blobs WHERE hash = ?1",
+                params![hash],
+                |row| row.get(0),
+            )
             .optional()
             .map_err(|e| NineSError::Other(format!("failed to get blob: {e}")))?;
 

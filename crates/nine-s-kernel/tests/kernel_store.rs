@@ -25,7 +25,9 @@ fn kernel_routes_store_operations() {
     let mut kernel = Kernel::new();
     kernel.mount("/", Box::new(store)).unwrap();
 
-    kernel.write("/wallet/balance", json!({"sats": 10})).unwrap();
+    kernel
+        .write("/wallet/balance", json!({"sats": 10}))
+        .unwrap();
     let scroll = kernel.read("/wallet/balance").unwrap().unwrap();
     assert_eq!(scroll.data["sats"], 10);
 
@@ -43,6 +45,8 @@ fn kernel_watch_forwards_events() {
     let rx = kernel.watch(&pattern).unwrap();
 
     kernel.write("/wallet/tx/1", json!({"sats": 1})).unwrap();
-    let scroll = rx.recv_timeout(std::time::Duration::from_millis(100)).unwrap();
+    let scroll = rx
+        .recv_timeout(std::time::Duration::from_millis(100))
+        .unwrap();
     assert_eq!(scroll.key, "/wallet/tx/1");
 }

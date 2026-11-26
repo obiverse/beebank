@@ -31,7 +31,9 @@ fn cstring(ptr: *mut std::os::raw::c_char) -> String {
 
 #[test]
 fn ffi_write_read_list_roundtrip() {
-    let _guard = ENV_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = ENV_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let dir = TempDir::new().expect("tempdir");
     std::env::set_var("NINE_S_ROOT", dir.path());
 
@@ -59,7 +61,9 @@ fn ffi_write_read_list_roundtrip() {
 
 #[test]
 fn ffi_anchor_and_restore() {
-    let _guard = ENV_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = ENV_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let dir = TempDir::new().expect("tempdir");
     std::env::set_var("NINE_S_ROOT", dir.path());
 
@@ -89,7 +93,9 @@ fn ffi_anchor_and_restore() {
 
 #[test]
 fn ffi_invalid_path_sets_error_code() {
-    let _guard = ENV_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = ENV_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let dir = TempDir::new().expect("tempdir");
     std::env::set_var("NINE_S_ROOT", dir.path());
 

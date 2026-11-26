@@ -101,7 +101,11 @@ impl Store {
         let key = if master_key.is_empty() {
             None
         } else {
-            Some(crypto::derive_key_with_salt(master_key, hkdf_salt, app.as_bytes())?)
+            Some(crypto::derive_key_with_salt(
+                master_key,
+                hkdf_salt,
+                app.as_bytes(),
+            )?)
         };
         let history =
             crate::history::HistoryLog::load_with_key(backend.history_file(), key.clone())?;
@@ -116,7 +120,12 @@ impl Store {
     /// * `salt` - Salt for Argon2 (must be stored/retrieved separately, use `crypto::generate_argon2_salt()`)
     /// * `hkdf_salt` - Salt for HKDF (must be stored/retrieved separately, use `crypto::generate_salt()`)
     #[cfg(feature = "wallet")]
-    pub fn open_with_password(app: &str, password: &[u8], salt: &[u8], hkdf_salt: &[u8]) -> NineSResult<Self> {
+    pub fn open_with_password(
+        app: &str,
+        password: &[u8],
+        salt: &[u8],
+        hkdf_salt: &[u8],
+    ) -> NineSResult<Self> {
         let backend = Backend::open(app)?;
         let master_key = crypto::derive_key_from_password(password, salt)?;
         let key = crypto::derive_key_with_salt(&master_key.0, hkdf_salt, app.as_bytes())?;
@@ -166,7 +175,7 @@ impl Store {
         self.inner.backend.read_scroll(path)
     }
 
-    fn decode_entry(&self, _path: &str, entry: StoredScroll) -> NineSResult<Scroll> {
+    fn decode_entry(&self, path: &str, entry: StoredScroll) -> NineSResult<Scroll> {
         match entry {
             StoredScroll::Plain { scroll } => Ok(scroll),
             StoredScroll::Encrypted { nonce, ciphertext } => {
@@ -184,7 +193,8 @@ impl Store {
                         .try_into()
                         .map_err(|_| NineSError::Other("invalid nonce size".into()))?;
                     // Use path as AAD to verify ciphertext belongs to this location (PNIP-0005)
-                    let plaintext = crypto::decrypt_with_aad(key, nonce, &ciphertext, path.as_bytes())?;
+                    let plaintext =
+                        crypto::decrypt_with_aad(key, nonce, &ciphertext, path.as_bytes())?;
                     Ok(serde_json::from_slice(&plaintext)?)
                 }
                 #[cfg(not(feature = "wallet"))]
@@ -204,7 +214,8 @@ impl Store {
             {
                 let bytes = serde_json::to_vec(scroll)?;
                 // Use path as AAD to bind ciphertext to location (PNIP-0005 §Security Hardening)
-                let (nonce, ciphertext) = crypto::encrypt_with_aad(key, &bytes, scroll.key.as_bytes())?;
+                let (nonce, ciphertext) =
+                    crypto::encrypt_with_aad(key, &bytes, scroll.key.as_bytes())?;
                 return Ok(StoredScroll::Encrypted {
                     nonce: encode_base64(&nonce),
                     ciphertext: encode_base64(&ciphertext),
@@ -430,7 +441,9 @@ mod tests {
     #[test]
     fn write_read_list_roundtrip() {
         let (_dir, store, _guard) = temp_store();
-        store.write("/wallet/balance", json!({"sats": 100})).unwrap();
+        store
+            .write("/wallet/balance", json!({"sats": 100}))
+            .unwrap();
 
         let scroll = store.read("/wallet/balance").unwrap().unwrap();
         assert_eq!(scroll.key, "/wallet/balance");

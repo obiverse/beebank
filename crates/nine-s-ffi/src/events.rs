@@ -20,7 +20,8 @@ use parking_lot::RwLock;
 /// # Safety
 /// The JSON string is valid only for the duration of the callback.
 /// Host must copy the data if needed beyond the callback scope.
-pub type ScrollCallback = extern "C" fn(event_json: *const c_char, user_data: *mut std::ffi::c_void);
+pub type ScrollCallback =
+    extern "C" fn(event_json: *const c_char, user_data: *mut std::ffi::c_void);
 
 /// Event types pushed to the host.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -31,7 +32,10 @@ pub enum Event {
     /// A scroll was deleted.
     ScrollDeleted { path: String },
     /// Subscription was established.
-    Subscribed { subscription_id: u64, pattern: String },
+    Subscribed {
+        subscription_id: u64,
+        pattern: String,
+    },
     /// Subscription was cancelled.
     Unsubscribed { subscription_id: u64 },
     /// An error occurred.
@@ -235,7 +239,8 @@ mod tests {
             let cstr = unsafe { CStr::from_ptr(event_json) };
             if let Ok(s) = cstr.to_str() {
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(s) {
-                    *state.last_event_type.lock() = v.get("type").and_then(|t| t.as_str()).map(String::from);
+                    *state.last_event_type.lock() =
+                        v.get("type").and_then(|t| t.as_str()).map(String::from);
                 }
             }
         }
@@ -254,22 +259,33 @@ mod tests {
 
         // Should have received "subscribed" event
         assert_eq!(state.callback_count.load(Ordering::SeqCst), 1);
-        assert_eq!(*state.last_event_type.lock(), Some("subscribed".to_string()));
+        assert_eq!(
+            *state.last_event_type.lock(),
+            Some("subscribed".to_string())
+        );
 
         // Dispatch a scroll change
         let scroll = Scroll::new("/vault/profile", json!({"name": "test"}));
         dispatcher.dispatch_scroll_changed(&scroll);
 
         assert_eq!(state.callback_count.load(Ordering::SeqCst), 2);
-        assert_eq!(*state.last_event_type.lock(), Some("scroll_changed".to_string()));
+        assert_eq!(
+            *state.last_event_type.lock(),
+            Some("scroll_changed".to_string())
+        );
 
         // Unsubscribe
         assert!(dispatcher.unsubscribe(id));
         assert_eq!(state.callback_count.load(Ordering::SeqCst), 3);
-        assert_eq!(*state.last_event_type.lock(), Some("unsubscribed".to_string()));
+        assert_eq!(
+            *state.last_event_type.lock(),
+            Some("unsubscribed".to_string())
+        );
 
         // Cleanup
-        unsafe { let _ = Box::from_raw(state_ptr as *mut TestState); }
+        unsafe {
+            let _ = Box::from_raw(state_ptr as *mut TestState);
+        }
     }
 
     #[test]
@@ -297,6 +313,8 @@ mod tests {
         assert_eq!(state.callback_count.load(Ordering::SeqCst), 2); // No change
 
         // Cleanup
-        unsafe { let _ = Box::from_raw(state_ptr as *mut TestState); }
+        unsafe {
+            let _ = Box::from_raw(state_ptr as *mut TestState);
+        }
     }
 }

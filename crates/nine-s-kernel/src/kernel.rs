@@ -43,7 +43,10 @@ impl Kernel {
     }
 
     /// Resolves a path to a mounted namespace and the remaining path.
-    pub fn resolve<'a>(&'a self, path: &'a str) -> Option<(&'a (dyn Namespace + 'static), &'a str)> {
+    pub fn resolve<'a>(
+        &'a self,
+        path: &'a str,
+    ) -> Option<(&'a (dyn Namespace + 'static), &'a str)> {
         self.mounts
             .resolve(path)
             .map(|resolved| (resolved.namespace, resolved.remainder))

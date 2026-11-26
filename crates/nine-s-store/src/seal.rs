@@ -60,7 +60,7 @@ use nine_s_core::scroll::Scroll;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::crypto::{self, base64url_encode, DerivedKey};
+use crate::crypto::{self, base64url_decode, base64url_encode, encrypt_with_nonce, DerivedKey};
 
 /// Current seal format version (PNIP-0011).
 pub const SEAL_VERSION: u8 = 1;
@@ -697,7 +697,8 @@ pub fn seal(scroll: &Scroll, seal_config: &Seal, credentials: &Credentials) -> N
         let cek_access = build_cek_access(seal_config, credentials, &salt_bytes, &cek, &challenge)?;
 
         // 7. Encrypt payload with CEK using challenge as AAD
-        let ciphertext = encrypt_with_nonce(&DerivedKey(cek), &nonce_bytes, &plaintext, &challenge)?;
+        let ciphertext =
+            encrypt_with_nonce(&DerivedKey(cek), &nonce_bytes, &plaintext, &challenge)?;
         (base64url_encode(&ciphertext), cek_access)
     } else {
         // No encryption: store plaintext as ciphertext bytes with none@v1 access.
@@ -763,10 +764,9 @@ fn build_cek_access(
 
     for dim in &seal_config.dimensions {
         if let SealDimension::Secret { kdf, .. } = dim {
-            let password = credentials
-                .password
-                .as_ref()
-                .ok_or_else(|| NineSError::Other("password required for secret dimension".into()))?;
+            let password = credentials.password.as_ref().ok_or_else(|| {
+                NineSError::Other("password required for secret dimension".into())
+            })?;
 
             // Password → Argon2id → DerivedKey
             let derived_key = derive_key_from_kdf(password.as_bytes(), kdf)?;
@@ -775,8 +775,7 @@ fn build_cek_access(
             let kek = crypto::derive_kek(&derived_key, envelope_salt)?;
 
             // wrapped_cek = AES-GCM(KEK, wrap_nonce, CEK, aad=challenge)
-            let (wrap_nonce_bytes, wrapped_cek) =
-                crypto::encrypt_with_aad(&kek, cek, challenge)?;
+            let (wrap_nonce_bytes, wrapped_cek) = crypto::encrypt_with_aad(&kek, cek, challenge)?;
 
             entries.push(CekAccess::SecretWrap {
                 dimension_ref: format!("secret#{}", secret_index),
@@ -995,10 +994,9 @@ fn verify_dimension(
             Ok(())
         }
         "secret@v1" => {
-            let password = credentials
-                .password
-                .as_ref()
-                .ok_or_else(|| NineSError::Other("password required for secret dimension".into()))?;
+            let password = credentials.password.as_ref().ok_or_else(|| {
+                NineSError::Other("password required for secret dimension".into())
+            })?;
 
             // Extract KDF params and verifier from params
             let kdf_value = spec
@@ -1117,7 +1115,9 @@ fn recover_cek(
         }
     }
 
-    Err(NineSError::Other("no key access mechanism satisfied".into()))
+    Err(NineSError::Other(
+        "no key access mechanism satisfied".into(),
+    ))
 }
 
 /// Finds a secret dimension by reference using pre-order traversal.
@@ -1140,7 +1140,8 @@ fn find_secret_dimension_recursive(
     match policy {
         Policy::AllOf(children) | Policy::AnyOf(children) => {
             for child in children {
-                if let Ok(spec) = find_secret_dimension_recursive(child, dimension_ref, secret_index)
+                if let Ok(spec) =
+                    find_secret_dimension_recursive(child, dimension_ref, secret_index)
                 {
                     return Ok(spec);
                 }
@@ -1387,12 +1388,10 @@ mod tests {
                 type_uri: "time@v1".to_string(),
                 params: json!({"not_after": "2030-01-01T00:00:00Z"}),
             }),
-            Policy::AnyOf(vec![
-                Policy::Dim(DimSpec {
-                    type_uri: "secret@v1".to_string(),
-                    params: json!({"kdf": {}, "verifier": "abc"}),
-                }),
-            ]),
+            Policy::AnyOf(vec![Policy::Dim(DimSpec {
+                type_uri: "secret@v1".to_string(),
+                params: json!({"kdf": {}, "verifier": "abc"}),
+            })]),
         ]);
 
         let json = serde_json::to_string(&policy).unwrap();

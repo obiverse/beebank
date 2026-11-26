@@ -26,7 +26,9 @@ fn cstring(ptr: *mut std::os::raw::c_char) -> String {
 
 #[test]
 fn ffi_kernel_mount_and_watch() {
-    let _guard = ENV_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = ENV_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let dir = TempDir::new().expect("tempdir");
     std::env::set_var("NINE_S_ROOT", dir.path());
 

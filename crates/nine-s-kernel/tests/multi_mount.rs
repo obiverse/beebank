@@ -29,9 +29,7 @@ fn kernel_routes_across_multiple_mounts() {
     kernel.mount("/", Box::new(primary)).unwrap();
     kernel.mount("/vault", Box::new(vault)).unwrap();
 
-    kernel
-        .write("/wallet/balance", json!({"sats": 1}))
-        .unwrap();
+    kernel.write("/wallet/balance", json!({"sats": 1})).unwrap();
     kernel
         .write("/vault/notes/1", json!({"title": "One"}))
         .unwrap();
@@ -67,6 +65,8 @@ fn kernel_watch_matches_mount_prefix() {
         .write("/vault/notes/2", json!({"title": "Two"}))
         .unwrap();
 
-    let changed = rx.recv_timeout(std::time::Duration::from_millis(100)).unwrap();
+    let changed = rx
+        .recv_timeout(std::time::Duration::from_millis(100))
+        .unwrap();
     assert_eq!(changed.key, "/vault/notes/2");
 }
