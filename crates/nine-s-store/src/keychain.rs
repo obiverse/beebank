@@ -133,14 +133,24 @@ impl SecureStorage for FileStorage {
     fn store(&self, key: &str, data: &[u8], _sync: bool) -> NineSResult<()> {
         use std::fs;
 
-        // Ensure directory exists
-        fs::create_dir_all(&self.base_dir)?;
+        use std::io::Write;
 
-        // Write atomically
-        let path = self.key_path(key);
-        let temp_path = path.with_extension("tmp");
-        fs::write(&temp_path, data)?;
-        fs::rename(&temp_path, &path)?;
+        fs::create_dir_all(&self.base_dir)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&self.base_dir, fs::Permissions::from_mode(0o700))?;
+        }
+
+        // The only copy of a wallet key: it must survive a crash or power cut
+        // mid-write. Temp file (owner-only, 0600) → fsync → rename → fsync dir.
+        let mut temp = tempfile::NamedTempFile::new_in(&self.base_dir)?;
+        temp.write_all(data)?;
+        temp.as_file().sync_all()?;
+        temp.persist(self.key_path(key))
+            .map_err(|e| NineSError::Other(format!("keychain rename failed: {e}")))?;
+        #[cfg(unix)]
+        fs::File::open(&self.base_dir)?.sync_all()?;
 
         Ok(())
     }
@@ -1771,6 +1781,22 @@ pub enum MigrationResult {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(all(unix, feature = "wallet"))]
+    #[test]
+    fn file_storage_writes_owner_only_and_replaces_whole() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let s = FileStorage::new(dir.path().join("keychain"));
+        s.store("seed.enc", b"first", false).unwrap();
+        s.store("seed.enc", b"second", false).unwrap();
+        assert_eq!(s.load("seed.enc").unwrap().unwrap(), b"second");
+        let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&dir.path().join("keychain/seed.enc")), 0o600);
+        assert_eq!(mode(&dir.path().join("keychain")), 0o700);
+        // No temp files left behind.
+        assert_eq!(std::fs::read_dir(dir.path().join("keychain")).unwrap().count(), 1);
+    }
 
     struct DummyKeychain;
 
