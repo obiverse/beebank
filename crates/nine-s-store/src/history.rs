@@ -34,6 +34,20 @@ pub enum StoredHistoryEntry {
     Encrypted { nonce: String, ciphertext: String },
 }
 
+static HISTORY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Whether stores opened from now on in this process keep a history log
+/// (what `Store::anchor` and `Store::restore` need). On by default.
+///
+/// An app that never anchors or restores (BeeWallet) turns it off before
+/// opening any store: each write then skips a second encrypted copy and a
+/// second fsync, opening skips reading and decrypting the whole log, and the
+/// old log file is deleted, so a deleted note is gone rather than kept in
+/// history forever.
+pub fn set_history(enabled: bool) {
+    HISTORY.store(enabled, std::sync::atomic::Ordering::SeqCst);
+}
+
 /// History log backed by a JSONL file with optional encryption.
 #[derive(Debug)]
 pub struct HistoryLog {
@@ -41,6 +55,8 @@ pub struct HistoryLog {
     next_seq: u64,
     path: PathBuf,
     key: Option<DerivedKey>,
+    /// Opened while history was off: records nothing.
+    off: bool,
 }
 
 impl HistoryLog {
@@ -58,6 +74,13 @@ impl HistoryLog {
         let mut entries = VecDeque::new();
         let mut next_seq = 0u64;
 
+        if !HISTORY.load(std::sync::atomic::Ordering::SeqCst) {
+            if path.exists() {
+                fs::remove_file(path)?;
+            }
+            return Ok(Self { entries, next_seq, path: path.to_path_buf(), key, off: true });
+        }
+
         if path.exists() {
             let data = fs::read_to_string(path)?;
             for line in data.lines().filter(|line| !line.trim().is_empty()) {
@@ -72,7 +95,13 @@ impl HistoryLog {
             next_seq,
             path: path.to_path_buf(),
             key,
+            off: false,
         })
+    }
+
+    /// Opened with history off: nothing is recorded or available.
+    pub fn is_off(&self) -> bool {
+        self.off
     }
 
     /// Decodes a single history line, handling both old and new formats.

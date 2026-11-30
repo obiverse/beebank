@@ -136,6 +136,7 @@ impl Store {
 
     pub fn anchor(&self) -> NineSResult<Anchor> {
         self.ensure_open()?;
+        self.ensure_history()?;
         // Acquire lock for consistent snapshot
         let _lock = self.inner.backend.acquire_lock()?;
         let root_hash = self.compute_root_hash()?;
@@ -147,6 +148,8 @@ impl Store {
 
     pub fn restore(&self, anchor_id: &str) -> NineSResult<()> {
         self.ensure_open()?;
+        // Without history a restore would rebuild nothing and clear the data.
+        self.ensure_history()?;
         // Acquire lock for restore operation
         let _lock = self.inner.backend.acquire_lock()?;
         let anchor = self
@@ -256,6 +259,13 @@ impl Store {
         let _ = scroll;
     }
 
+    fn ensure_history(&self) -> NineSResult<()> {
+        if self.inner.history.read().is_off() {
+            return Err(NineSError::Other("store opened with history off (nine_s_store::set_history)".into()));
+        }
+        Ok(())
+    }
+
     fn write_scroll_raw(
         &self,
         scroll: Scroll,
@@ -286,7 +296,7 @@ impl Store {
 
         let stored = self.store_scroll(&scroll)?;
         self.inner.backend.write_scroll(&scroll.key, &stored)?;
-        if record_history {
+        if record_history && !self.inner.history.read().is_off() {
             // Store full scroll snapshot for metadata preservation
             self.inner.history.write().append_scroll(
                 scroll.key.clone(),

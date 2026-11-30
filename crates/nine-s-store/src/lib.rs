@@ -58,4 +58,5 @@ pub use sealed::SealedScroll;
 #[cfg(all(feature = "sqlite", not(target_arch = "wasm32")))]
 pub use sqlite::SqliteNamespace;
 #[cfg(not(target_arch = "wasm32"))]
+pub use history::set_history;
 pub use store::Store;
